@@ -31,3 +31,4 @@ nav button{display:flex;align-items:center;justify-content:center;min-width:64px
 @keyframes out{to{opacity:0;visibility:hidden}}
 html.day,html.day body{background:#ededed}html.day main,html.day #intro{filter:invert(1) hue-rotate(180deg)}html.day .paper{filter:invert(1) hue-rotate(180deg);border:1px solid #ccc}html.day .hd{color:#111;background:linear-gradient(180deg,#e9e9e9,#e9e9e900)}html.day nav{background:linear-gradient(180deg,transparent,#f6f6f6 32px)}html.day nav button{color:#959595}html.day nav button.on{color:#0d0d0d}
 .cw{display:block;position:relative}.cw.has::after{content:"MIN";position:absolute;right:14px;bottom:12px;font-size:11px;font-weight:700;color:#111}
+.note{color:#8c8c8c;font-size:11px;line-height:1.5;text-align:center;margin:8px 2px 0}.paper p+p{margin-top:6px}
