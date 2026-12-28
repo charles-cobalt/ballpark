@@ -30,21 +30,32 @@ function paper(e){return `<div class="paper"><b class="pt">POST-PRODUCTION ESTIM
 <div class="pr"><span>${money(e.day)} day rate / ${e.dayLen}-hour day</span><b>${rateTxt(e.rate)} per hour</b></div><table><tr><th>Phase</th><th>Hours</th><th>Rate</th><th>Amount</th></tr>${e.rows.map(r=>`<tr><td>${r.n}${r.quarter?" · quarter rate":""}</td><td>${trim(r.h)}</td><td>${rateTxt(r.r)}</td><td>${money(r.a)}</td></tr>`).join("")}<tr class="sum"><td>Estimated total</td><td>${trim(e.hours)}</td><td></td><td>${money(e.total)}</td></tr></table><p>${note(e)}</p><p>${NOTE}</p></div>`}
 function sheet(){const e=estimate(S,CFG),f=(k,l)=>`<label><h2>${l}</h2><input data-f="${k}" autocomplete="off" value="${esc(S[k])}"></label>`;
  return head("Client sheet","Ready to send")+`<div class="top">${f("by","Your name or business")}<div class="g n2">${f("client","Client")}${f("project","Project")}</div><div id="paper">${e?paper(e):""}</div>${e?`<button class="btn on" data-a="pdf">Share PDF</button><div class="msg" id="msg"></div>`:`${totals(e)}<button class="btn sec" data-a="go" data-v="calc">Back to estimate</button>`}</div>`}
+/* Hourly rate tab: its own saved values, nothing shared with the estimate. */
+const RK="ballpark.rate";let R={day:"",hours:"10",...load(RK,{})};
+function rateOut(){const r=payHours(R.day,R.hours);if(!r)return `<div class="card empty">${+R.hours>24?"A day cannot be more than 24 hours":"Enter a day rate and hours"}</div>`;
+ const box=(v,l)=>`<div class="card tot one"><div><b>${money(v)}</b><span>${l}</span></div></div>`;
+ const parts=[trim(r.straight,2)+" straight",r.half&&trim(r.half,2)+" at 1.5x",r.dbl&&trim(r.dbl,2)+" at 2x"].filter(Boolean).join(" + ");
+ return box(r.rate,"Hourly rate")+`<div class="g n2 gap">${box(r.x15,"1.5x rate")}${box(r.x2,"2x rate")}</div><div class="mac"><span>${parts}</span><b>${trim(r.pay,2)} pay hours</b></div>`}
+function hourly(){return head("Hourly rate")+`<div class="top"><div class="g n2"><label><h2>Day rate</h2><span class="money"><i>$</i><input id="rday" inputmode="decimal" autocomplete="off" value="${esc(R.day)}"></span></label><label><h2>Based on (hours)</h2><input id="rhrs" inputmode="decimal" autocomplete="off" value="${esc(R.hours)}"></label></div>
+<div class="g n3 gap">${[8,10,12].map(n=>chip(n+" hours",+R.hours===n,"rhrs",n)).join("")}</div><div class="gap" id="rout">${rateOut()}</div></div>`}
 const names={review:"Footage review",selects:"Selects",reviewSelects:"Review & selects",client:"Client review",master:"Mastering",comp:"Uploads (quarter rate)",social:"Social reframe",teaser:"Teaser trailer"};
 function settings(){const th=load(TK,"auto");return head("Settings")+`<div class="top"><h2>Theme</h2><div class="g n3">${["auto","day","night"].map(t=>chip(t,th===t,"theme",t)).join("")}</div>${["doc","event"].map(t=>{const c=CFG[t];return `<h2>${c.name} multipliers</h2><div class="card">${c.lengths.map(([m,v],i)=>`<label class="m"><span>${lenTxt(t,m)} first draft</span><input inputmode="decimal" data-m="${t}.len.${i}" value="${v}"></label>`).join("")}${Object.keys(names).filter(k=>k in c).map(k=>`<label class="m"><span>${names[k]}${k==="client"?" (at "+lenTxt(t,c.anchor)+")":""}</span><input inputmode="decimal" data-m="${t}.${k}" value="${c[k]}"></label>`).join("")}</div>`}).join("")}
 ${confirming==="reset"?`<div class="card warn">Restore every multiplier to your original sheet?<div class="g n2"><button class="c" data-a="cancel">Keep mine</button><button class="c on" data-a="reset">Restore</button></div></div>`:`<button class="btn sec" data-a="ask">Restore sheet multipliers</button>`}</div>`}
-function render(){$("#view").innerHTML={calc,break:breakdown,sheet,set:settings}[view]();const on=view==="break"?"calc":view;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===on))}
+function render(){$("#view").innerHTML={calc,break:breakdown,sheet,rate:hourly,set:settings}[view]();const on=view==="break"?"calc":view;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===on))}
 function theme(){const t=load(TK,"auto"),d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("day",d);$('meta[name=theme-color]').content=d?"#ededed":"#121212"}
 const num=v=>{v=v.replace(/,/g,".").replace(/[^\d.]/g,"");const i=v.indexOf(".");return i<0?v:v.slice(0,i+1)+v.slice(i+1).replace(/\./g,"")};
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v;
  if(a==="go"){view=v;confirming="";render();scrollTo(0,0);return}
  if(a==="pdf"){share();return}
+ if(a==="rhrs"){R.hours=v;store(RK,R);render();return}
  if(a==="type"&&v!==S.type){S.type=v;S.len="";S.custom=false}
  if(a==="dayLen")S.dayLen=+v; if(a==="len"){S.len=+v;S.custom=false} if(a==="add")S[v]=!S[v];
  if(a==="theme"){store(TK,v);theme()} if(a==="ask")confirming="reset"; if(a==="cancel")confirming="";
  if(a==="reset"){CFG=JSON.parse(JSON.stringify(DEF));try{localStorage.removeItem(MK)}catch(e){}confirming=""}
  store(KEY,S);render()});
 document.addEventListener("input",ev=>{const t=ev.target;
+ if(t.id==="rday"||t.id==="rhrs"){t.value=num(t.value);R[t.id==="rday"?"day":"hours"]=t.value;store(RK,R);
+  document.querySelectorAll('[data-a="rhrs"]').forEach(c=>c.classList.toggle("on",+c.dataset.v===+R.hours));$("#rout").innerHTML=rateOut();return}
  if(t.id==="raw"||t.id==="day"||t.id==="custom"){t.value=num(t.value);
   if(t.id==="custom"){S.custom=true;S.len=t.value;t.classList.toggle("on",!!t.value);t.parentNode.classList.toggle("has",!!t.value);document.querySelectorAll('[data-a="len"]').forEach(c=>c.classList.remove("on"))}else S[t.id]=t.value;
   $("#mac").innerHTML=rateLine();$("#tot").innerHTML=totals(estimate(S,CFG))}
@@ -74,6 +85,6 @@ async function share(){const e=estimate(S,CFG);if(!e)return;const name="Estimate
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==="AbortError")return}}
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);$("#msg").textContent="PDF saved to your downloads"}
 $(".hd").innerHTML=logo(38);$("#intro .mk").innerHTML=logo(56);
-const icons={calc:'<path d="M12 21 2 11Q12 -1 22 11Z"/><path d="M12 15 8.5 11.5 12 8 15.5 11.5Z"/>',sheet:'<path d="M5 2h14v20H5zM8 7h8M8 11h8M8 15h5"/>',set:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>'};
-$("nav").innerHTML=Object.entries(icons).map(([k,p])=>`<button data-a="go" data-v="${k}" aria-label="${{calc:"Estimate",sheet:"Client sheet",set:"Settings"}[k]}"><svg viewBox="0 0 24 24">${p}</svg></button>`).join("");
+const icons={calc:'<path d="M12 21 2 11Q12 -1 22 11Z"/><path d="M12 15 8.5 11.5 12 8 15.5 11.5Z"/>',sheet:'<path d="M5 2h14v20H5zM8 7h8M8 11h8M8 15h5"/>',rate:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',set:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>'};
+$("nav").innerHTML=Object.entries(icons).map(([k,p])=>`<button data-a="go" data-v="${k}" aria-label="${{calc:"Estimate",sheet:"Client sheet",rate:"Hourly rate",set:"Settings"}[k]}"><svg viewBox="0 0 24 24">${p}</svg></button>`).join("");
 theme();render();matchMedia("(prefers-color-scheme: light)").addEventListener("change",theme);
