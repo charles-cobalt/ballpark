@@ -44,7 +44,12 @@ ${confirming==="reset"?`<div class="card warn">Restore every multiplier to your 
 function render(){$("#view").innerHTML={calc,break:breakdown,sheet,rate:hourly,set:settings}[view]();const on=view==="break"?"calc":view;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===on))}
 function theme(){const t=load(TK,"auto"),d=t==="day"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.classList.toggle("day",d);$('meta[name=theme-color]').content=d?"#ededed":"#121212"}
 const num=v=>{v=v.replace(/,/g,".").replace(/[^\d.]/g,"");const i=v.indexOf(".");return i<0?v:v.slice(0,i+1)+v.slice(i+1).replace(/\./g,"")};
+/* iOS can leave the whole screen shifted after the keyboard closes, which lifts the footer */
+const settle=()=>setTimeout(()=>{const f=document.activeElement;if(!f||f.tagName!=="INPUT")window.scrollTo(0,0)},300);
+document.addEventListener("focusout",settle);if(window.visualViewport)visualViewport.addEventListener("resize",settle);
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ /* close the keyboard before the view is redrawn, so Safari puts the screen back */
+ const f=document.activeElement;if(f&&f.tagName==="INPUT"){f.blur();settle()}
  if(a==="go"){view=v;confirming="";render();$("#view").scrollTo(0,0);return}
  if(a==="pdf"){share();return}
  if(a==="rhrs"){R.hours=v;store(RK,R);render();return}
