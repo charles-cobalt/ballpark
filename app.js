@@ -6,13 +6,13 @@ let S={...blank,...load(KEY,{})},CFG=JSON.parse(JSON.stringify(DEF)),view="calc"
 const saved=load(MK,null);if(saved)for(const t in CFG)if(saved[t])Object.assign(CFG[t],saved[t]);
 const trim=(n,d=4)=>String(+n.toFixed(d));
 const money=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-const rateTxt=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:4});
+const rateTxt=money,hrs=n=>String(cents(n)); /* display only, the math stays exact */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const lenTxt=(t,m)=>t==="event"&&[.5,1,1.5].includes(+m)?m*60+" sec":trim(+m)+" min";
 const logo=w=>`<svg width="${w}" viewBox="0 0 64 52" fill="none" stroke="currentColor"><path d="M32 49 L3 20 Q32 -13 61 20 Z" stroke-width="3"/><path d="M32 37 L20 25 L32 13 L44 25 Z" fill="currentColor" stroke="none"/></svg>`;
 const chip=(label,on,act,val)=>`<button class="c${on?" on":""}" data-a="${act}" data-v="${val}" aria-pressed="${!!on}">${label}</button>`;
 const rateLine=()=>+S.day>0?`<span>${money(+S.day)} day rate / ${S.dayLen} hours</span><b>${rateTxt(S.day/S.dayLen)} per hour</b>`:`<span>Day rate / ${S.dayLen} hours</span><b>Enter a day rate</b>`;
-const totals=e=>e?`<div class="card tot"><div><b>${trim(e.hours,2)}</b><span>Est. hours</span></div><div><b>${money(e.total).replace(/\.00$/,"")}</b><span>Estimate</span></div></div>`:`<div class="card empty">Add footage hours, day rate and a length</div>`;
+const totals=e=>e?`<div class="card tot"><div><b>${hrs(e.hours)}</b><span>Est. hours</span></div><div><b>${money(e.total).replace(/\.00$/,"")}</b><span>Estimate</span></div></div>`:`<div class="card empty">Add footage hours, day rate and a length</div>`;
 const head=(t,q)=>`<div class="wm">${logo(150)}</div><h1>${t}</h1>${q?`<div class="q">${q}</div>`:""}`;
 function calc(){const c=CFG[S.type],e=estimate(S,CFG);return head("Estimate")+`<div class="top"><h2>Project type</h2><div class="g n2">${chip(CFG.doc.name,S.type==="doc","type","doc")}${chip(CFG.event.name,S.type==="event","type","event")}</div>
 <div class="g n2"><label><h2>Raw footage hours</h2><input id="raw" inputmode="decimal" autocomplete="off" value="${esc(S.raw)}"></label><label><h2>Day rate</h2><span class="money"><i>$</i><input id="day" inputmode="decimal" autocomplete="off" value="${esc(S.day)}"></span></label></div>
@@ -22,12 +22,12 @@ function calc(){const c=CFG[S.type],e=estimate(S,CFG);return head("Estimate")+`<
 <h2>Add-ons</h2><div class="g n2">${chip("Social reframe",S.social,"add","social")}${chip("Teaser trailer",S.teaser,"add","teaser")}</div>
 <h2>Ballpark</h2><div id="tot">${totals(e)}</div><button class="btn on" data-a="go" data-v="break">See breakdown</button></div>`}
 function breakdown(){const e=estimate(S,CFG);if(!e)return head("Breakdown","Every hour accounted for")+`<div class="top">${totals(e)}<button class="btn sec" data-a="go" data-v="calc">Back to estimate</button></div>`;
- return head("Breakdown","Every hour accounted for")+`<div class="top"><h2>Hourly rate</h2><div class="mac">${rateLine()}</div><h2>${CFG[S.type].name} · ${trim(e.raw)} h raw · ${lenTxt(S.type,e.len)}</h2><div class="card">${e.rows.map(r=>`<div class="r"><div><b>${r.n}${r.quarter?" · quarter rate":""}</b><span class="s">x ${trim(r.m,3)} raw footage</span></div><div><b>${money(r.a)}</b><span class="s">${trim(r.h)} h</span></div></div>`).join("")}</div><h2>Ballpark</h2>${totals(e)}<div class="note">${NOTE}</div><button class="btn on" data-a="go" data-v="sheet">Make client estimate</button><button class="btn sec" data-a="go" data-v="calc">Back to estimate</button></div>`}
+ return head("Breakdown","Every hour accounted for")+`<div class="top"><h2>Hourly rate</h2><div class="mac">${rateLine()}</div><h2>${CFG[S.type].name} · ${trim(e.raw)} h raw · ${lenTxt(S.type,e.len)}</h2><div class="card">${e.rows.map(r=>`<div class="r"><div><b>${r.n}${r.quarter?" · quarter rate":""}</b><span class="s">x ${trim(r.m,3)} raw footage</span></div><div><b>${money(r.a)}</b><span class="s">${hrs(r.h)} h</span></div></div>`).join("")}</div><h2>Ballpark</h2>${totals(e)}<div class="note">${NOTE}</div><button class="btn on" data-a="go" data-v="sheet">Make client estimate</button><button class="btn sec" data-a="go" data-v="calc">Back to estimate</button></div>`}
 const NOTE="Estimate assumes a typical round of client notes. Heavier revisions add time.";
 const today=()=>new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
 const note=e=>`Estimate based on ${trim(e.raw)} hours of raw footage. Hours are projected. Uploads and exporting are billed at quarter rate.`;
 function paper(e){return `<div class="paper"><b class="pt">POST-PRODUCTION ESTIMATE</b><div class="meta">${S.by?"From: "+esc(S.by)+"<br>":""}${S.client?"Client: "+esc(S.client)+"<br>":""}Project: ${esc(S.project||CFG[S.type].name)}<br>Deliverable: ${lenTxt(S.type,e.len)}<br>Date: ${today()}</div>
-<div class="pr"><span>${money(e.day)} day rate / ${e.dayLen}-hour day</span><b>${rateTxt(e.rate)} per hour</b></div><table><tr><th>Phase</th><th>Hours</th><th>Rate</th><th>Amount</th></tr>${e.rows.map(r=>`<tr><td>${r.n}${r.quarter?" · quarter rate":""}</td><td>${trim(r.h)}</td><td>${rateTxt(r.r)}</td><td>${money(r.a)}</td></tr>`).join("")}<tr class="sum"><td>Estimated total</td><td>${trim(e.hours)}</td><td></td><td>${money(e.total)}</td></tr></table><p>${note(e)}</p><p>${NOTE}</p></div>`}
+<div class="pr"><span>${money(e.day)} day rate / ${e.dayLen}-hour day</span><b>${rateTxt(e.rate)} per hour</b></div><table><tr><th>Phase</th><th>Hours</th><th>Rate</th><th>Amount</th></tr>${e.rows.map(r=>`<tr><td>${r.n}${r.quarter?" · quarter rate":""}</td><td>${hrs(r.h)}</td><td>${rateTxt(r.r)}</td><td>${money(r.a)}</td></tr>`).join("")}<tr class="sum"><td>Estimated total</td><td>${hrs(e.hours)}</td><td></td><td>${money(e.total)}</td></tr></table><p>${note(e)}</p><p>${NOTE}</p></div>`}
 function sheet(){const e=estimate(S,CFG),f=(k,l)=>`<label><h2>${l}</h2><input data-f="${k}" autocomplete="off" value="${esc(S[k])}"></label>`;
  return head("Client sheet")+`<div class="top">${f("by","Your name or business")}<div class="g n2">${f("client","Client")}${f("project","Project")}</div><div id="paper">${e?paper(e):""}</div>${e?`<button class="btn on" data-a="pdf">Share PDF</button><div class="msg" id="msg"></div>`:`${totals(e)}<button class="btn sec" data-a="go" data-v="calc">Back to estimate</button>`}</div>`}
 /* Hourly rate tab: its own saved values, nothing shared with the estimate. */
@@ -78,8 +78,8 @@ function makePDF(e){const ops=[];const enc=s=>[...String(s)].map(c=>c==="·"?"-"
  for(const m of meta)for(const part of String(m).match(/.{1,80}/g)){text(part,54,y,11,0,0,.35);y-=16}
  y-=12;text(`${money(e.day)} day rate / ${e.dayLen}-hour day = ${rateTxt(e.rate)} per hour`,54,y,12,1);y-=30;
  text("PHASE",54,y,9,1,0,.45);text("HOURS",360,y,9,1,1,.45);text("RATE",450,y,9,1,1,.45);text("AMOUNT",558,y,9,1,1,.45);y-=10;line(y);y-=18;
- for(const r of e.rows){text(r.n+(r.quarter?" · quarter rate":""),54,y);text(trim(r.h),360,y,11,0,1);text(rateTxt(r.r),450,y,11,0,1);text(money(r.a),558,y,11,0,1);y-=9;line(y);y-=18}
- text("Estimated total",54,y,12,1);text(trim(e.hours),360,y,12,1,1);text(money(e.total),558,y,12,1,1);y-=34;
+ for(const r of e.rows){text(r.n+(r.quarter?" · quarter rate":""),54,y);text(hrs(r.h),360,y,11,0,1);text(rateTxt(r.r),450,y,11,0,1);text(money(r.a),558,y,11,0,1);y-=9;line(y);y-=18}
+ text("Estimated total",54,y,12,1);text(hrs(e.hours),360,y,12,1,1);text(money(e.total),558,y,12,1,1);y-=34;
  text(`Estimate based on ${trim(e.raw)} hours of raw footage. Hours are projected.`,54,y,10,0,0,.45);y-=14;text("Uploads and exporting are billed at quarter rate.",54,y,10,0,0,.45);y-=14;text(NOTE,54,y,10,0,0,.45);
  const c=ops.join("\n"),font=n=>`<</Type/Font/Subtype/Type1/BaseFont/${n}/Encoding/WinAnsiEncoding>>`;
  const obj=["<</Type/Catalog/Pages 2 0 R>>","<</Type/Pages/Kids[3 0 R]/Count 1>>","<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 4 0 R/F2 5 0 R>>>>/Contents 6 0 R>>",font("Helvetica"),font("Helvetica-Bold"),`<</Length ${c.length}>>\nstream\n${c}\nendstream`];
