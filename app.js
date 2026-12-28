@@ -3,12 +3,15 @@ const blank={type:"doc",raw:"",day:"",dayLen:10,len:"",custom:false,social:false
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let S={...blank,...load(KEY,{})},CFG=JSON.parse(JSON.stringify(DEF)),view="calc",confirming="";
-const saved=load(MK,null);if(saved)for(const t in CFG)if(saved[t])Object.assign(CFG[t],saved[t]);
+const saved=load(MK,null);if(saved)for(const t in CFG)if(saved[t]){const{lengths,...rest}=saved[t];Object.assign(CFG[t],rest);
+ /* saved edits are matched by length, so a change to the button list never brings back old buttons */
+ if(lengths)CFG[t].lengths=CFG[t].lengths.map(([m,v])=>[m,(lengths.find(l=>l[0]===m)||[m,v])[1]])}
+if(S.type==="doc"&&!S.custom&&+S.len===1.25)S.len=1.5;
 const trim=(n,d=4)=>String(+n.toFixed(d));
 const money=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const rateTxt=money,hrs=n=>String(cents(n)); /* display only, the math stays exact */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const lenTxt=(t,m)=>t==="event"&&[.5,1,1.5].includes(+m)?m*60+" sec":trim(+m)+" min";
+const lenTxt=(t,m)=>[.5,1,1.5].includes(+m)?m*60+" sec":trim(+m)+" min";
 const logo=w=>`<svg width="${w}" viewBox="0 0 64 52" fill="none" stroke="currentColor"><path d="M32 49 L3 20 Q32 -13 61 20 Z" stroke-width="3"/><path d="M32 37 L20 25 L32 13 L44 25 Z" fill="currentColor" stroke="none"/></svg>`;
 const chip=(label,on,act,val)=>`<button class="c${on?" on":""}" data-a="${act}" data-v="${val}" aria-pressed="${!!on}">${label}</button>`;
 const rateLine=()=>+S.day>0?`<span>${money(+S.day)} day rate / ${S.dayLen} hours</span><b>${rateTxt(S.day/S.dayLen)} per hour</b>`:`<span>Day rate / ${S.dayLen} hours</span><b>Enter a day rate</b>`;
@@ -17,7 +20,7 @@ const head=(t,q)=>`<div class="wm">${logo(150)}</div><h1>${t}</h1>${q?`<div clas
 function calc(){const c=CFG[S.type],e=estimate(S,CFG);return head("Estimate")+`<div class="top"><h2>Project type</h2><div class="g n2">${chip(CFG.doc.name,S.type==="doc","type","doc")}${chip(CFG.event.name,S.type==="event","type","event")}</div>
 <div class="g n2"><label><h2>Raw footage hours</h2><input id="raw" inputmode="decimal" autocomplete="off" value="${esc(S.raw)}"></label><label><h2>Day rate</h2><span class="money"><i>$</i><input id="day" inputmode="decimal" autocomplete="off" value="${esc(S.day)}"></span></label></div>
 <h2>Day length</h2><div class="g n3">${[8,10,12].map(n=>chip("/"+n+" hours",S.dayLen==n,"dayLen",n)).join("")}</div><div class="mac" id="mac">${rateLine()}</div>
-<h2>Deliverable length</h2><div class="g n3">${c.lengths.map(([m])=>chip(lenTxt(S.type,m),!S.custom&&+S.len===m,"len",m)).join("")}</div>
+<h2>Deliverable length</h2><div class="g ${c.lengths.length>6?"n4":"n3"}">${c.lengths.map(([m])=>chip(lenTxt(S.type,m),!S.custom&&+S.len===m,"len",m)).join("")}</div>
 <span class="cw${S.custom&&S.len?" has":""}"><input id="custom" class="custom${S.custom&&S.len?" on":""}" inputmode="decimal" autocomplete="off" placeholder="Custom length (minutes)" aria-label="Custom length in minutes" value="${S.custom?esc(S.len):""}"></span>
 <h2>Add-ons</h2><div class="g n2">${chip("Social reframe",S.social,"add","social")}${chip("Teaser trailer",S.teaser,"add","teaser")}</div>
 <h2>Ballpark</h2><div id="tot">${totals(e)}</div><button class="btn on" data-a="go" data-v="break">See breakdown</button></div>`}

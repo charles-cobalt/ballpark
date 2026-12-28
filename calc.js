@@ -1,6 +1,6 @@
 /* Ballpark math. Multipliers are x raw footage hours. */
 const DEF={
- doc:{name:"Documentary / BTS",lengths:[[1.25,.2],[2.5,.4],[5,.8],[10,1.6],[18,2.8],[20,3.2]],review:1,selects:4,client:1.6,anchor:18,master:.6,comp:2.4,social:.4,teaser:.4},
+ doc:{name:"Documentary / BTS",lengths:[[.5,.08],[1,.16],[1.5,.24],[2.5,.4],[5,.8],[10,1.6],[18,2.8],[20,3.2]],review:1,selects:4,client:1.6,anchor:18,master:.6,comp:2.4,social:.4,teaser:.4},
  event:{name:"Event recap",lengths:[[.5,.625],[1,.75],[1.5,1.125]],reviewSelects:1.5,client:.31,anchor:.5,master:.5,comp:2.4,social:.4,teaser:.4}};
 function draftMult(type,min,c){const p=c.lengths,a=p[0],z=p[p.length-1];
  for(const[m,v]of p)if(Math.abs(m-min)<1e-9)return v;
